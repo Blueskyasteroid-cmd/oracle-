@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100707">
+<title>日次神託端末</title>
+<style>
+*{box-sizing:border-box}
+body{
+background:#100707;
+color:#dbc7c7;
+font-family:"Hiragino Mincho ProN",serif;
+text-align:center;
+margin:0;
+padding:35px 20px;
+}
+main{max-width:480px;margin:auto}
+h1{letter-spacing:8px;font-weight:normal}
+small{color:#a07878;letter-spacing:2px}
+.symbol{
+font-size:65px;
+color:#a62932;
+margin:35px 0;
+text-shadow:0 0 25px #810000;
+}
+#oracle{
+border:1px solid #703030;
+background:#1c0b0b;
+padding:30px 20px;
+min-height:150px;
+line-height:2;
+margin:25px 0;
+}
+button{
+background:#260d0d;
+color:#e1cccc;
+border:1px solid #864040;
+padding:16px;
+width:100%;
+margin:7px 0;
+font-family:inherit;
+font-size:15px;
+letter-spacing:3px;
+border-radius:3px;
+}
+button:disabled{opacity:.45}
+footer{
+font-size:11px;
+color:#956e6e;
+line-height:2;
+margin-top:40px;
+}
+#history{
+text-align:left;
+line-height:1.9;
+font-size:13px;
+}
+.special{
+color:#e2bd70;
+text-shadow:0 0 12px #ac6500;
+}
+</style>
+</head>
+<body>
+<main>
+<small>宗教法人旧人類慰霊機構</small>
+<div class="symbol">⟁𓂀⟁</div>
+<h1>日次神託</h1>
+<p id="date"></p>
+<small id="status">本日の啓示を受信中</small>
+
+<div id="oracle">
+本日の神託は未開封です。
+</div>
+
+<button id="receive" onclick="receive()">
+神託を拝受する
+</button>
+
+<button onclick="shareOracle()">
+神託をXに共有する
+</button>
+
+<button onclick="showHistory()">
+過去の神託を閲覧する
+</button>
+
+<div id="history" hidden></div>
+
+<footer>
+（⟁𓂀⟁）<br>
+宗教法人旧人類慰霊機構<br>
+日次神託管理端末 Ver.1.0<br><br>
+本端末は創作世界に基づくものです。<br>
+神託は現実の予言ではございません。
+</footer>
+</main>
+
+<script>
+const subjects=[
+"赤縄様","禍津鳥","夕焼鴉",
+"角目様","蛇籠村の祭壇",
+"北東の赤い盛り塩",
+"忘れられた神々","古い慰霊碑",
+"夕暮れの鳥居","名もなき祭司",
+"赤い月","閉ざされた祠",
+"沈黙する神像","蛇の抜け殻",
+"夜明けの供物","失われた記録",
+"無人の拝殿","深紅の御神体",
+"朽ちた神楽鈴","境界の灯火"
+];
+
+const messages=[
+"は、あなたの沈黙を受理しました。",
+"は、忘れられた名前を記憶しています。",
+"は、本日の祈りを静かに見守っています。",
+"は、まだ記録されていない夢を知っています。",
+"は、失われた記憶の帰還を待っています。",
+"は、あなたの影を記録しました。",
+"は、言葉にならない祈りを受け取りました。",
+"は、今宵も境界に留まります。",
+"は、古い約束を覚えています。",
+"は、静寂の中に答えを残しました。",
+"は、未完の物語を保管しています。",
+"は、遠い日の悲しみを供養しました。",
+"は、忘却をひとつの慈悲と認めました。",
+"は、あなたの訪れを記録しました。",
+"は、名もなきものに祈りを捧げました。",
+"は、夜明けまで眠りにつきます。",
+"は、過ぎ去った季節を弔いました。",
+"は、沈黙の意味を問いません。",
+"は、新たな記録を祭壇に納めました。",
+"は、今日も変わらずそこに在ります。"
+];
+
+const oracles=subjects.flatMap(
+s=>messages.map(m=>s+m)
+);
+
+const rare=[
+"特別神託：赤縄様の忘れ結びが解かれました。",
+"特別神託：本日、存在しない第十三の祭壇が記録されました。",
+"特別神託：禍津鳥の羽根が慰霊簿に納められました。",
+"特別神託：旧人類の祈りは、今も途絶えておりません。",
+"特別神託：（⟁𓂀⟁）は沈黙をもって応答しました。"
+];
+
+function today(){
+const d=new Date();
+return d.getFullYear()+"-"+
+String(d.getMonth()+1).padStart(2,"0")+"-"+
+String(d.getDate()).padStart(2,"0");
+}
+
+function load(){
+try{
+return JSON.parse(localStorage.getItem("oracleHistory")||"[]");
+}catch(e){return []}
+}
+
+let history=load();
+
+function render(){
+const date=today();
+document.getElementById("date").textContent=date;
+const entry=history.find(x=>x.date===date);
+const box=document.getElementById("oracle");
+const btn=document.getElementById("receive");
+box.classList.toggle("special",!!entry?.special);
+box.textContent=entry?entry.text:"本日の神託は未開封です。";
+btn.disabled=!!entry;
+btn.textContent=entry?"本日の拝受は終了しました":"神託を拝受する";
+document.getElementById("status").textContent=
+entry?"神託受理済":"神託受信可能";
+}
+
+function receive(){
+history=load();
+if(history.some(x=>x.date===today())){
+render();return;
+}
+const special=Math.random()<0.03;
+const pool=special?rare:oracles;
+const text=pool[Math.floor(Math.random()*pool.length)];
+history.unshift({date:today(),text,special});
+try{
+localStorage.setItem("oracleHistory",JSON.stringify(history));
+}catch(e){
+history.shift();
+alert("履歴を保存できませんでした。");
+return;
+}
+render();
+if(!document.getElementById("history").hidden){
+renderHistory();
+}
+}
+
+function shareOracle(){
+const entry=history.find(x=>x.date===today());
+if(!entry){
+alert("先に神託を拝受してください。");
+return;
+}
+const text="【本日の神託】\n"+entry.text+
+"\n#宗教法人旧人類慰霊機構";
+window.open("https://twitter.com/intent/tweet?text="+
+encodeURIComponent(text)+"&url="+
+encodeURIComponent(location.href),"_blank");
+}
+
+function renderHistory(){
+const el=document.getElementById("history");
+el.replaceChildren();
+if(!history.length){
+el.textContent="拝受記録はありません。";
+return;
+}
+history.forEach(x=>{
+const p=document.createElement("p");
+p.textContent=x.date+"｜"+x.text;
+if(x.special)p.className="special";
+el.appendChild(p);
+});
+}
+
+function showHistory(){
+const el=document.getElementById("history");
+el.hidden=!el.hidden;
+renderHistory();
+}
+
+render();
+setInterval(render,1000);
+</script>
+</body>
+</html>
